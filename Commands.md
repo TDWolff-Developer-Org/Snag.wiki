@@ -178,6 +178,47 @@ Three reclaim operations in one command:
 
 `--dry-run` previews everything without making changes. Output reports total bytes freed.
 
+## `snag alias <package> <name>`
+
+Create a short alias for any installed binary. The alias is a symlink in `~/.snag/bin/` pointing to the same Cellar target as the original, so it's equally fast and survives upgrades (the original symlink is updated on upgrade, not the alias — run `snag unalias` + `snag alias` if you need to re-point after an upgrade that changed the binary path).
+
+```bash
+snag alias quickserve qs     # run 'qs' instead of 'quickserve'
+snag alias ripgrep rg2       # extra name for rg
+```
+
+Output:
+
+```
+✓ qs → quickserve
+  You can now run: qs
+```
+
+If the alias name already exists (as a package binary or an existing alias), snag errors without overwriting.
+
+## `snag alias` / `snag aliases`
+
+List all defined aliases, their targets, and whether each symlink is active or broken.
+
+```
+Aliases: (2 total)
+
+  qs                 → quickserve [active]
+  rg2                → ripgrep [active]
+```
+
+Run `snag alias` with no arguments or `snag aliases` — both do the same thing.
+
+## `snag unalias <name>`
+
+Remove an alias by name. Deletes the symlink and the entry from `~/.snag/aliases.json`.
+
+```bash
+snag unalias qs
+```
+
+> **Uninstall integration:** if you `snag uninstall quickserve` and you have aliases pointing to it, snag will prompt "Remove them too? [y/N]" before finishing. Saying no leaves them as broken symlinks; run `snag cleanup` or `snag unalias <name>` to tidy up later.
+
 ## `snag autoremove`
 
 Remove packages that were installed as dependencies and are no longer required by any explicit package. Walks the dep tree of every still-installed explicit package; anything reachable is "needed" and stays. The rest gets a single confirmation prompt and then is removed.
