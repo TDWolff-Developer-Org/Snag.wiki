@@ -165,7 +165,7 @@ It then:
 
 ### Tarball layout requirement
 
-Snag extracts tarballs with `tar -xzf <archive> -C <dest_dir> --strip-components=1`, then either reads `bin/` (default) or the `binaries` list (if specified). The cleanest layout for our own builds is:
+Snag extracts tarballs with `tar -xf <archive> -C <dest_dir> --strip-components=1` (compression auto-detected, so both `.tar.gz` and `.tar.xz` work), then either reads `bin/` (default) or the `binaries` list (if specified). The cleanest layout for our own builds is:
 
 ```
 mypackage-1.0.0-linux-x86_64/
