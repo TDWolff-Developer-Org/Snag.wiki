@@ -9,6 +9,7 @@ The current registry. Run `snag list` to see what you have installed, `snag sear
 | [ripgrep](#ripgrep) | binary | macOS + Linux | upstream wrap | yes |
 | [bat](#bat) | binary | macOS + Linux | upstream wrap | yes |
 | [fd](#fd) | binary | macOS-arm64 + Linux | upstream wrap | yes |
+| [zig](#zig) | binary | macOS + Linux | upstream wrap | yes |
 | [shortcut](#shortcut) | binary | Linux only | in-house | no |
 
 ## In-house packages
@@ -110,6 +111,19 @@ snag install fd
 fd '\.rb$' .             # find Ruby files
 fd -e md                 # find markdown files
 ```
+
+### `zig`
+
+The Zig programming language and compiler toolchain. Upstream: [ziglang/zig](https://github.com/ziglang/zig). Platforms: darwin-arm64, darwin-x86_64, linux-x86_64, linux-arm64. Ships as `.tar.xz` (snag handles this automatically).
+
+```bash
+snag install zig
+zig version          # → 0.14.0
+zig build-exe main.zig
+zig test mylib.zig
+```
+
+No dependencies.
 
 ## Linux-only
 
