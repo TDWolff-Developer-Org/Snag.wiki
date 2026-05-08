@@ -163,6 +163,7 @@ Audit the install and report problems:
 - Cellar directory exists
 - Registry is present and valid JSON
 - No broken symlinks in `~/.snag/bin`
+- No dangling aliases (aliases whose package was uninstalled)
 - Every installed package has binaries
 - GitHub is reachable
 
@@ -170,11 +171,12 @@ Run after install or when something feels off.
 
 ## `snag cleanup [--dry-run]`
 
-Three reclaim operations in one command:
+Four reclaim operations in one command:
 
 1. **Old package versions** — for each package in Cellar, keep the latest version, delete older versions
-2. **Broken symlinks** — remove dangling `~/.snag/bin/*` symlinks (excluding `snag` itself)
-3. **Temp files** — wipe `~/.snag/*.tmp` from interrupted updates
+2. **Broken symlinks** — remove dangling `~/.snag/bin/*` symlinks (excluding `snag` itself and alias symlinks)
+3. **Dangling aliases** — remove alias symlinks whose target package was uninstalled; updates `~/.snag/aliases.json`
+4. **Temp files** — wipe `~/.snag/*.tmp` from interrupted updates
 
 `--dry-run` previews everything without making changes. Output reports total bytes freed.
 
