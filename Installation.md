@@ -45,10 +45,11 @@ The one-liner — works on any supported platform:
 The installer:
 
 1. Verifies Ruby and curl are available
-2. Creates `~/.snag/` with `bin/` and `Cellar/` subdirectories
+2. Creates `~/.snag/` with `bin/`, `Cellar/`, and `venvs/` subdirectories
 3. Downloads `snag` to `~/.snag/bin/snag` and chmods it executable
 4. Adds `~/.snag/bin` to PATH in your shell config (`.zshrc`, `.bashrc`, `.bash_profile`, or fish config)
-5. Fetches the package registry to `~/.snag/registry.json`
+5. Installs the venv shell function into your shell config (enables `snag venv activate/deactivate`)
+6. Fetches the package registry to `~/.snag/registry.json`
 
 After install, you'll see instructions to either open a new terminal or run the printed `export PATH="$HOME/.snag/bin:$PATH"` command in your current session.
 
