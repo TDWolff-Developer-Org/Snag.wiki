@@ -232,6 +232,98 @@ snag autoremove          # later, clean up
 
 If you have multiple explicit packages that share a dependency, autoremove correctly leaves the dep alone — it's only orphaned when *no* explicit package needs it.
 
+## `snag venv`
+
+Venvs (virtual environments) give each project its own isolated set of installed packages. When a venv is active, every snag command — `install`, `uninstall`, `list`, `upgrade`, `cleanup`, etc. — operates on that venv's `Cellar/` and `bin/` instead of the global `~/.snag/` directories. The venv's `bin/` is prepended to PATH so its tools shadow global ones.
+
+### Shell function requirement
+
+Because a child process can't modify the parent shell's environment, `activate` and `deactivate` work through a shell function installed in your `.zshrc`/`.bashrc`. The installer adds it automatically. Existing installs can add it retroactively:
+
+```bash
+snag venv install-shell
+source ~/.zshrc
+```
+
+### `snag venv new <name>`
+
+Create a new isolated environment at `~/.snag/venvs/<name>/`.
+
+```bash
+snag venv new myproject
+```
+
+Creates `~/.snag/venvs/myproject/bin/`, `Cellar/`, and `installed.json`. Does nothing else — no packages are installed.
+
+### `snag venv activate <name>`
+
+Activate a venv: prepend its `bin/` to PATH and set `SNAG_VENV=<name>` in the current shell session.
+
+```bash
+snag venv activate myproject
+```
+
+After activation, all snag commands route to the venv. The prompt or `snag list` will show `[venv: myproject]` as context. Restore with `snag venv deactivate`.
+
+### `snag venv deactivate`
+
+Deactivate the current venv and restore PATH.
+
+```bash
+snag venv deactivate
+```
+
+Returns to the global `~/.snag/` context.
+
+### `snag venv list`
+
+List all venvs. The active one is marked with a `*`.
+
+```
+Venvs: (2 total)
+
+  * myproject  (active)
+    oldproject
+```
+
+### `snag venv rm <name>`
+
+Delete a venv and all its installed packages. Cannot remove the currently active venv — deactivate first.
+
+```bash
+snag venv rm oldproject
+```
+
+### `snag venv install-shell`
+
+Append the venv shell function to your shell config files (`.zshrc`, `.bashrc`, `.bash_profile` — whichever exist). Skips files that already have it. Idempotent.
+
+```bash
+snag venv install-shell
+source ~/.zshrc
+```
+
+### Example: isolated project workflow
+
+```bash
+# Create two venvs for two projects
+snag venv new projectA
+snag venv new projectB
+
+# Set up projectA with older tools
+snag venv activate projectA
+snag install ripgrep@15.1.0
+snag venv deactivate
+
+# Set up projectB independently
+snag venv activate projectB
+snag install ripgrep          # latest version, isolated from projectA
+snag venv deactivate
+
+# Global snag is untouched by either
+snag list    # shows global packages only
+```
+
 ## `snag self-uninstall`
 
 Completely remove snag from the system. Has a double-confirm prompt (initial yes, then "are you REALLY sure?") before doing anything. Removes:
@@ -246,12 +338,15 @@ Aliased as `snag --uninstall` for symmetry with `--version`.
 Print version info, platform string, and key paths.
 
 ```
-snag 1.0.4-a [darwin-arm64]
+snag 1.0.7-ingrid [darwin-arm64]
 Home     : /Users/you/.snag
 Cellar   : /Users/you/.snag/Cellar
 Binary   : /Users/you/.snag/bin/snag
 Platform : darwin-arm64
+Venv     : none
 ```
+
+When a venv is active, `Cellar` shows the venv's Cellar path and `Venv` shows the venv name.
 
 Aliases: `snag --version`, `snag -v`.
 
