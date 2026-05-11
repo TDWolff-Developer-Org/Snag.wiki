@@ -41,8 +41,9 @@ The source of truth is [`Formula/registry.json`](https://github.com/TDWolff-Deve
 ```json
 {
   "version": "1",
-  "snag_version": "1.0.4-a",
-  "updated": "2026-05-07",
+  "snag_version": "1.1.0-ingrid",
+  "snag_sha256": "8685b0af...",
+  "updated": "2026-05-11",
   "packages": {
     "myip": { "name": "myip", "version": "1.0.1", "url": "...", "sha256": "...", "depends_on": ["snagtools"] },
     "ripgrep": {
@@ -63,7 +64,8 @@ The source of truth is [`Formula/registry.json`](https://github.com/TDWolff-Deve
 | Field | Purpose |
 |---|---|
 | `version` | Schema version. Bump if the format changes incompatibly. |
-| `snag_version` | The version of the snag binary that should be running. `snag update` compares this to `SNAG_VERSION` in the running binary; if different, it self-updates. |
+| `snag_version` | Human-readable release name (e.g. `"1.1.0-ingrid"`). Display-only; kept for backwards compatibility with old binaries that don't yet understand `snag_sha256`. |
+| `snag_sha256` | SHA256 of the current `bin/snag`. The primary self-update trigger — the running binary computes its own hash at startup and compares; if different, it downloads the new binary. Updated automatically by the `sync-snag.yml` Action on every push to `bin/snag`. |
 | `updated` | Date of last registry change (set by `bump.rb`, `build.rb`, and the build-shortcut workflow). |
 | `packages` | Map of package name → entry. |
 
@@ -113,11 +115,11 @@ The source of truth is [`Formula/registry.json`](https://github.com/TDWolff-Deve
 `snag update`:
 
 1. **Refresh registry** — `curl -fsSL` (with `Cache-Control: no-cache` headers) fetches the registry JSON to a temp file, validates JSON, replaces `~/.snag/registry.json`.
-2. **Compare versions** — read `snag_version` from the freshly-fetched registry; compare to the running binary's `SNAG_VERSION` constant.
+2. **Compare hashes** — read `snag_sha256` from the registry; compare to `SNAG_CONTENT_HASH`, which is `Digest::SHA256.file(__FILE__).hexdigest` computed at startup. If the registry has no `snag_sha256` (old registry), falls back to comparing `snag_version` strings for backwards compatibility.
 3. **Self-update if different** — `curl -fsSL` the new `bin/snag`, replace `__FILE__`, chmod 0755.
 4. **Upgrade installed packages** — for each package in Cellar whose registered version differs from the local one, capture the install reason from the ledger, uninstall, and reinstall (preserving the reason).
 
-The version-comparison approach (rather than byte-comparing the binary) avoids a CDN gotcha where `raw.githubusercontent.com` would sometimes serve stale `bin/snag` content even after `Cache-Control: no-cache` — see **[Troubleshooting](Troubleshooting)**.
+The hash approach means `SNAG_VERSION` is purely cosmetic — bumped only for named releases. Every push to `bin/snag` on the `latest` branch is automatically picked up by users on the next `snag update`, with no manual version bump required. The `sync-snag.yml` GitHub Action keeps `snag_sha256` in `registry.json` in sync.
 
 ## URL choices
 
