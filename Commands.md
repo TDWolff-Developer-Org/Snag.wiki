@@ -99,11 +99,12 @@ Installed packages: (3 total)
   snagtools          1.0.1 [dep]
 ```
 
-## `snag search <query>`
+## `snag search [query]`
 
-Search the registry by name or description (case-insensitive substring). Results show version and an `[installed]` tag if applicable.
+Search the registry by name or description (case-insensitive substring). Results show version and an `[installed]` tag if applicable. Omit the query to list every available package.
 
 ```bash
+snag search                    # list all available packages
 snag search ip
 snag search "syntax highlight"
 ```
