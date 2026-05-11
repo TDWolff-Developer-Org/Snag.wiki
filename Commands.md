@@ -134,15 +134,15 @@ If the package isn't available for your current platform, you'll see "Not availa
 The one-stop refresh:
 
 1. Fetches the latest registry from GitHub
-2. Compares the registry's `snag_version` field against the running binary's version; downloads + replaces `bin/snag` if they differ
+2. Compares `snag_sha256` in the registry against the running binary's SHA256 (computed at startup); downloads + replaces `bin/snag` if they differ
 3. For each installed package whose registered version is newer than the local one, uninstalls and reinstalls (preserving install reason)
 
 ```
 ==> Updating package registry
-✓ Registry updated (6 packages)
+✓ Registry updated
 
 ==> Checking for snag updates
-✓ snag 1.0.4-a is up to date
+✓ snag 1.1.0-ingrid +8685b0a is up to date
 
 ==> Upgrading installed packages
 ✓ ripgrep 15.1.0 is up to date
@@ -150,6 +150,11 @@ The one-stop refresh:
 ==> Uninstalling bat 0.25.0
 ...
 ✓ 1 package(s) upgraded.
+```
+
+When an update is available the output shows the short hash before and after:
+```
+  Updating snag +8685b0a → +a1b2c3d
 ```
 
 This is what you run on a regular cadence. There's no daemon; nothing happens unless you invoke it.
@@ -339,7 +344,7 @@ Aliased as `snag --uninstall` for symmetry with `--version`.
 Print version info, platform string, and key paths.
 
 ```
-snag 1.0.7-ingrid [darwin-arm64]
+snag 1.1.0-ingrid +8685b0a [darwin-arm64]
 Home     : /Users/you/.snag
 Cellar   : /Users/you/.snag/Cellar
 Binary   : /Users/you/.snag/bin/snag
@@ -347,7 +352,7 @@ Platform : darwin-arm64
 Venv     : none
 ```
 
-When a venv is active, `Cellar` shows the venv's Cellar path and `Venv` shows the venv name.
+The `+8685b0a` is the first 7 characters of the binary's SHA256 — it changes with every edit to `bin/snag`, so you can confirm a push landed by comparing hashes before and after. When a venv is active, `Cellar` shows the venv's Cellar path and `Venv` shows the venv name.
 
 Aliases: `snag --version`, `snag -v`.
 
