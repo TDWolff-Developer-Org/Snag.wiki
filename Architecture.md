@@ -13,7 +13,7 @@ Everything snag manages lives under `~/.snag/`:
 │   ├── ripgrep                       → ../Cellar/ripgrep/15.1.0/bin/rg
 │   ├── myip                          → ../Cellar/myip/1.0.1/bin/myip
 │   └── ...
-├── Cellar/                           ← per-package, per-version install dirs
+├── Cellar/                           ← per-package, per-version install dirs (global)
 │   ├── ripgrep/
 │   │   └── 15.1.0/
 │   │       ├── bin/rg
@@ -23,8 +23,13 @@ Everything snag manages lives under `~/.snag/`:
 │   │   └── 1.0.1/
 │   │       └── bin/myip
 │   └── ...
+├── venvs/                            ← isolated environments
+│   └── myproject/
+│       ├── bin/                      ← venv's own symlinks (prepended to PATH when active)
+│       ├── Cellar/                   ← venv's own package installs
+│       └── installed.json            ← venv's install ledger
 ├── registry.json                     ← cached copy of Formula/registry.json
-└── installed.json                    ← install ledger (explicit vs dependency)
+└── installed.json                    ← global install ledger (explicit vs dependency)
 ```
 
 The Cellar pattern is borrowed from Homebrew. Multiple versions of the same package can coexist on disk, but only one is symlinked at a time — `installed_version()` returns the alphabetically-last version directory.
@@ -160,6 +165,38 @@ The build-shortcut workflow uses a similar idea via static linking and `-O2` con
 [`bump.rb`](https://github.com/TDWolff-Developer-Org/Snag/blob/latest/bump.rb) iterates registry packages with `auto_bump` blocks, hits `api.github.com/repos/<repo>/releases/latest`, compares the tag (with leading `v` stripped) against the registered `version`, and on difference rewrites every URL in the entry by string-substituting old version → new, then re-fetches each tarball to compute fresh SHAs.
 
 The [bump.yml workflow](https://github.com/TDWolff-Developer-Org/Snag/blob/latest/.github/workflows/bump.yml) runs that script weekly on a `cron: '0 12 * * 1'` schedule, then opens a PR if anything changed. Auth uses `secrets.BUMP_PAT || secrets.GITHUB_TOKEN`.
+
+## Venv isolation
+
+Each venv is a self-contained subtree under `~/.snag/venvs/<name>/` with its own `bin/`, `Cellar/`, and `installed.json`. When a venv is active (indicated by the `SNAG_VENV` environment variable), all path-resolution helpers return venv-local paths:
+
+```ruby
+def effective_bin    = active_venv ? File.join(SNAG_VENVS, active_venv, "bin")    : SNAG_BIN
+def effective_cellar = active_venv ? File.join(SNAG_VENVS, active_venv, "Cellar") : SNAG_CELLAR
+def effective_installed = active_venv ? File.join(SNAG_VENVS, active_venv, "installed.json") : INSTALLED_PATH
+```
+
+Every `cmd_*` function uses these helpers, so `install`, `uninstall`, `list`, `upgrade`, `cleanup`, `doctor`, etc. automatically operate on whichever context is active — no special-casing needed in each command.
+
+### Activation mechanism
+
+Since a child process cannot modify the parent shell's environment, activation is handled via the `eval` pattern. When the shell function (added to `.zshrc`/`.bashrc` by the installer or `snag venv install-shell`) intercepts `snag venv activate <name>`, it runs:
+
+```bash
+eval "$(command snag venv activate <name> --shell-eval)"
+```
+
+The `--shell-eval` flag makes snag print shell code instead of human output:
+
+```sh
+export SNAG_VENV="myproject"
+export SNAG_VENV_PREV_PATH="$PATH"
+export PATH="/Users/you/.snag/venvs/myproject/bin:$PATH"
+```
+
+Deactivation reverses this by restoring `SNAG_VENV_PREV_PATH` and unsetting `SNAG_VENV`.
+
+The global `SNAG_HOME`, `SNAG_BIN`, `SNAG_CELLAR` constants remain untouched — they are used by the venv machinery itself and by operations that must always operate on the global state (registry, self-update, the `snag` binary, aliases).
 
 ## What's *not* in scope
 
