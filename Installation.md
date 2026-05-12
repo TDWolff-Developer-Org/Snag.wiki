@@ -45,7 +45,7 @@ The one-liner — works on any supported platform:
 The installer:
 
 1. Verifies Ruby and curl are available
-2. Creates `~/.snag/` with `bin/`, `Cellar/`, and `venvs/` subdirectories
+2. Creates `~/.snag/` with `bin/`, `store/`, and `venvs/` subdirectories
 3. Downloads `snag` to `~/.snag/bin/snag` and chmods it executable
 4. Adds `~/.snag/bin` to PATH in your shell config (`.zshrc`, `.bashrc`, `.bash_profile`, or fish config)
 5. Installs the venv shell function into your shell config (enables `snag venv activate/deactivate`)
@@ -65,7 +65,7 @@ snag doctor
 - Ruby is installed and on PATH
 - `snag` binary is executable
 - `~/.snag/bin` is in PATH
-- Cellar directory exists
+- Store directory exists
 - Registry is valid JSON
 - No broken symlinks in `~/.snag/bin`
 - Each installed package has its expected binaries
@@ -99,7 +99,7 @@ Or run the bash uninstaller from the repo:
 
 Both:
 
-- Remove `~/.snag/` (binary, Cellar, registry, install ledger)
+- Remove `~/.snag/` (binary, store, registry, install ledger)
 - Strip `~/.snag/bin` lines from `.zshrc`, `.bashrc`, `.bash_profile`, and fish config
 
 ## Reinstalling / starting fresh
