@@ -87,7 +87,7 @@ If the registry's `snag_version` is wrong, that's a registry bug. If they match 
 
 `snag list` shows the package, but `<pkg>` isn't found when you try to run it. Causes:
 
-- **Symlink wasn't created** because the tarball didn't have the expected layout. Check `~/.snag/Cellar/<pkg>/<version>/bin/` for the binary. If it's missing, the tarball might lack a `bin/` directory and the registry entry needs a `binaries: [...]` field.
+- **Symlink wasn't created** because the tarball didn't have the expected layout. Check `~/.snag/store/<pkg>/<version>/bin/` for the binary. If it's missing, the tarball might lack a `bin/` directory and the registry entry needs a `binaries: [...]` field.
 - **Broken symlink** — `snag doctor` will flag this. Run `snag cleanup` to prune broken symlinks.
 - **Reinstall** is usually the fastest fix:
   ```bash
@@ -127,4 +127,4 @@ exec $SHELL                                                          # reload PA
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/TDWolff-Developer-Org/Snag/refs/heads/latest/install.sh)"
 ```
 
-You'll re-fetch the latest snag binary and a fresh registry. Ledger and Cellar are empty.
+You'll re-fetch the latest snag binary and a fresh registry. Ledger and store are empty.
