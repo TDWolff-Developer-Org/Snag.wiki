@@ -72,7 +72,7 @@ Every download is SHA256-verified against a hash committed in the registry. The 
 Yes — see **[Authoring Packages](Authoring-Packages)** and the [SETUP.md](https://github.com/TDWolff-Developer-Org/Snag/blob/latest/SETUP.md) at the repo root for a "fork and rename" walkthrough.
 
 **What's the difference between a venv and the global install?**
-The global install (`~/.snag/`) is the default context — packages go into `~/.snag/Cellar/` and symlinks into `~/.snag/bin/`. A venv (`~/.snag/venvs/<name>/`) is a completely separate subtree with its own Cellar and bin directory. When a venv is active, all snag commands operate on it instead of the global context, and its bin dir is prepended to PATH. The global install is unaffected. See **[Commands](Commands#snag-venv)** for details.
+The global install (`~/.snag/`) is the default context — packages go into `~/.snag/store/` and symlinks into `~/.snag/bin/`. A venv (`~/.snag/venvs/<name>/`) is a completely separate subtree with its own store and bin directory. When a venv is active, all snag commands operate on it instead of the global context, and its bin dir is prepended to PATH. The global install is unaffected. See **[Commands](Commands#snag-venv)** for details.
 
 **Where do I report a security issue?**
 Open a [GitHub Security Advisory](https://github.com/TDWolff-Developer-Org/Snag/security/advisories/new). See [SECURITY.md](https://github.com/TDWolff-Developer-Org/Snag/blob/latest/SECURITY.md).
