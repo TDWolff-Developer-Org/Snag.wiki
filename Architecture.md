@@ -10,10 +10,10 @@ Everything snag manages lives under `~/.snag/`:
 ~/.snag/
 ├── bin/                              ← symlinks to installed binaries (added to PATH)
 │   ├── snag                          ← the snag binary itself
-│   ├── ripgrep                       → ../Cellar/ripgrep/15.1.0/bin/rg
-│   ├── myip                          → ../Cellar/myip/1.0.1/bin/myip
+│   ├── ripgrep                       → ../store/ripgrep/15.1.0/bin/rg
+│   ├── myip                          → ../store/myip/1.0.1/bin/myip
 │   └── ...
-├── Cellar/                           ← per-package, per-version install dirs (global)
+├── store/                            ← per-package, per-version install dirs (global)
 │   ├── ripgrep/
 │   │   └── 15.1.0/
 │   │       ├── bin/rg
@@ -26,13 +26,13 @@ Everything snag manages lives under `~/.snag/`:
 ├── venvs/                            ← isolated environments
 │   └── myproject/
 │       ├── bin/                      ← venv's own symlinks (prepended to PATH when active)
-│       ├── Cellar/                   ← venv's own package installs
+│       ├── store/                    ← venv's own package installs
 │       └── installed.json            ← venv's install ledger
 ├── registry.json                     ← cached copy of Formula/registry.json
 └── installed.json                    ← global install ledger (explicit vs dependency)
 ```
 
-The Cellar pattern is borrowed from Homebrew. Multiple versions of the same package can coexist on disk, but only one is symlinked at a time — `installed_version()` returns the alphabetically-last version directory.
+Multiple versions of the same package can coexist on disk, but only one is symlinked at a time — `installed_version()` returns the alphabetically-last version directory.
 
 ## Registry format
 
@@ -103,7 +103,7 @@ The source of truth is [`Formula/registry.json`](https://github.com/TDWolff-Deve
 `snag uninstall myip`:
 
 1. Removes the symlinks listed in `binaries` (or everything in `bin/`).
-2. `rm -rf ~/.snag/Cellar/myip/`.
+2. `rm -rf ~/.snag/store/myip/`.
 3. Removes the ledger entry.
 4. Calls `find_orphans()` — walks the dep tree of every still-installed *explicit* package; collects names into a `needed` set; returns dep-marked packages not in that set.
 5. If orphans exist, prompts to remove them in a batch.
@@ -117,7 +117,7 @@ The source of truth is [`Formula/registry.json`](https://github.com/TDWolff-Deve
 1. **Refresh registry** — `curl -fsSL` (with `Cache-Control: no-cache` headers) fetches the registry JSON to a temp file, validates JSON, replaces `~/.snag/registry.json`.
 2. **Compare hashes** — read `snag_sha256` from the registry; compare to `SNAG_CONTENT_HASH`, which is `Digest::SHA256.file(__FILE__).hexdigest` computed at startup. If the registry has no `snag_sha256` (old registry), falls back to comparing `snag_version` strings for backwards compatibility.
 3. **Self-update if different** — `curl -fsSL` the new `bin/snag`, replace `__FILE__`, chmod 0755.
-4. **Upgrade installed packages** — for each package in Cellar whose registered version differs from the local one, capture the install reason from the ledger, uninstall, and reinstall (preserving the reason).
+4. **Upgrade installed packages** — for each package in the store whose registered version differs from the local one, capture the install reason from the ledger, uninstall, and reinstall (preserving the reason).
 
 The hash approach means `SNAG_VERSION` is purely cosmetic — bumped only for named releases. Every push to `bin/snag` on the `latest` branch is automatically picked up by users on the next `snag update`, with no manual version bump required. The `sync-snag.yml` GitHub Action keeps `snag_sha256` in `registry.json` in sync.
 
@@ -143,7 +143,7 @@ The `mark_installed()` helper has a one-way ratchet: dep → explicit is allowed
 
 ### Backfill / migration
 
-Pre-existing installations from before the ledger existed get a one-time migration on snag startup: every package found in Cellar but not in the ledger is marked `explicit` (so legacy installs are never auto-orphaned). After that, the ledger is the source of truth.
+Pre-existing installations from before the ledger existed get a one-time migration on snag startup: every package found in the store but not in the ledger is marked `explicit` (so legacy installs are never auto-orphaned). After that, the ledger is the source of truth.
 
 ## SHA256 verification
 
@@ -170,11 +170,11 @@ The [bump.yml workflow](https://github.com/TDWolff-Developer-Org/Snag/blob/lates
 
 ## Venv isolation
 
-Each venv is a self-contained subtree under `~/.snag/venvs/<name>/` with its own `bin/`, `Cellar/`, and `installed.json`. When a venv is active (indicated by the `SNAG_VENV` environment variable), all path-resolution helpers return venv-local paths:
+Each venv is a self-contained subtree under `~/.snag/venvs/<name>/` with its own `bin/`, `store/`, and `installed.json`. When a venv is active (indicated by the `SNAG_VENV` environment variable), all path-resolution helpers return venv-local paths:
 
 ```ruby
-def effective_bin    = active_venv ? File.join(SNAG_VENVS, active_venv, "bin")    : SNAG_BIN
-def effective_cellar = active_venv ? File.join(SNAG_VENVS, active_venv, "Cellar") : SNAG_CELLAR
+def effective_bin    = active_venv ? File.join(SNAG_VENVS, active_venv, "bin")   : SNAG_BIN
+def effective_store  = active_venv ? File.join(SNAG_VENVS, active_venv, "store") : SNAG_STORE
 def effective_installed = active_venv ? File.join(SNAG_VENVS, active_venv, "installed.json") : INSTALLED_PATH
 ```
 
@@ -198,7 +198,7 @@ export PATH="/Users/you/.snag/venvs/myproject/bin:$PATH"
 
 Deactivation reverses this by restoring `SNAG_VENV_PREV_PATH` and unsetting `SNAG_VENV`.
 
-The global `SNAG_HOME`, `SNAG_BIN`, `SNAG_CELLAR` constants remain untouched — they are used by the venv machinery itself and by operations that must always operate on the global state (registry, self-update, the `snag` binary, aliases).
+The global `SNAG_HOME`, `SNAG_BIN`, `SNAG_STORE` constants remain untouched — they are used by the venv machinery itself and by operations that must always operate on the global state (registry, self-update, the `snag` binary, aliases).
 
 ## What's *not* in scope
 
@@ -206,4 +206,4 @@ The global `SNAG_HOME`, `SNAG_BIN`, `SNAG_CELLAR` constants remain untouched —
 - **Privilege escalation.** Snag never asks for sudo. Packages that need root to function are out of scope; if you want to run something as root, install it normally and snag-install a wrapper.
 - **Dynamic linking against system libs that vary.** All third-party wraps target static or musl-static builds where possible.
 - **Caching tarballs offline.** Each install hits the network. Snag could grow a download cache later, but it doesn't have one now.
-- **Multiple versions active simultaneously.** You can have multiple in Cellar (until `snag cleanup` runs), but the `bin/` symlink only ever points at one.
+- **Multiple versions active simultaneously.** You can have multiple in the store (until `snag cleanup` runs), but the `bin/` symlink only ever points at one.
