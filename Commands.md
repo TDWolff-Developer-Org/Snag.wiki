@@ -49,7 +49,7 @@ The Levenshtein-based suggestion only fires when the typo is close enough; other
 
 ## `snag uninstall <package>`
 
-Remove a package's symlinks and Cellar directory. Aliases: `snag remove`, `snag rm`.
+Remove a package's symlinks and store directory. Aliases: `snag remove`, `snag rm`.
 
 ```bash
 snag uninstall myip
@@ -166,7 +166,7 @@ Audit the install and report problems:
 - Ruby installed
 - `snag` binary executable
 - `~/.snag/bin` in PATH
-- Cellar directory exists
+- Store directory exists
 - Registry is present and valid JSON
 - No broken symlinks in `~/.snag/bin`
 - No dangling aliases (aliases whose package was uninstalled)
@@ -179,16 +179,17 @@ Run after install or when something feels off.
 
 Four reclaim operations in one command:
 
-1. **Old package versions** — for each package in Cellar, keep the latest version, delete older versions
+1. **Old package versions** — for each package in the store, keep the latest version, delete older versions
 2. **Broken symlinks** — remove dangling `~/.snag/bin/*` symlinks (excluding `snag` itself and alias symlinks)
 3. **Dangling aliases** — remove alias symlinks whose target package was uninstalled; updates `~/.snag/aliases.json`
 4. **Temp files** — wipe `~/.snag/*.tmp` from interrupted updates
+5. **Old crash logs** — keep the 10 most recent reports in `~/.snag/logs/`, remove the rest
 
 `--dry-run` previews everything without making changes. Output reports total bytes freed.
 
 ## `snag alias <package> <name>`
 
-Create a short alias for any installed binary. The alias is a symlink in `~/.snag/bin/` pointing to the same Cellar target as the original, so it's equally fast and survives upgrades (the original symlink is updated on upgrade, not the alias — run `snag unalias` + `snag alias` if you need to re-point after an upgrade that changed the binary path).
+Create a short alias for any installed binary. The alias is a symlink in `~/.snag/bin/` pointing to the same store target as the original, so it's equally fast and survives upgrades (the original symlink is updated on upgrade, not the alias — run `snag unalias` + `snag alias` if you need to re-point after an upgrade that changed the binary path).
 
 ```bash
 snag alias quickserve qs     # run 'qs' instead of 'quickserve'
@@ -240,7 +241,7 @@ If you have multiple explicit packages that share a dependency, autoremove corre
 
 ## `snag venv`
 
-Venvs (virtual environments) give each project its own isolated set of installed packages. When a venv is active, every snag command — `install`, `uninstall`, `list`, `upgrade`, `cleanup`, etc. — operates on that venv's `Cellar/` and `bin/` instead of the global `~/.snag/` directories. The venv's `bin/` is prepended to PATH so its tools shadow global ones.
+Venvs (virtual environments) give each project its own isolated set of installed packages. When a venv is active, every snag command — `install`, `uninstall`, `list`, `upgrade`, `cleanup`, etc. — operates on that venv's `store/` and `bin/` instead of the global `~/.snag/` directories. The venv's `bin/` is prepended to PATH so its tools shadow global ones.
 
 ### Shell function requirement
 
@@ -259,7 +260,7 @@ Create a new isolated environment at `~/.snag/venvs/<name>/`.
 snag venv new myproject
 ```
 
-Creates `~/.snag/venvs/myproject/bin/`, `Cellar/`, and `installed.json`. Does nothing else — no packages are installed.
+Creates `~/.snag/venvs/myproject/bin/`, `store/`, and `installed.json`. Does nothing else — no packages are installed.
 
 ### `snag venv activate <name>`
 
@@ -330,11 +331,28 @@ snag venv deactivate
 snag list    # shows global packages only
 ```
 
+## `snag logs`
+
+List crash reports saved to `~/.snag/logs/`. Snag writes a timestamped report whenever an unexpected error escapes to the top level — useful for diagnosing intermittent failures or bug reports.
+
+```
+Crash logs: (2 total)
+  /Users/you/.snag/logs
+
+  crash-2026-05-12T14-30-00.log  1.2 KB
+  crash-2026-05-12T09-11-45.log  0.9 KB
+
+  View a report: cat ~/.snag/logs/crash-<name>.log
+  Clear all logs: snag cleanup
+```
+
+Each report includes the snag version, platform, Ruby version, the command that was run, the exception class and message, and a full backtrace. `snag cleanup` automatically prunes reports beyond the 10 most recent.
+
 ## `snag self-uninstall`
 
 Completely remove snag from the system. Has a double-confirm prompt (initial yes, then "are you REALLY sure?") before doing anything. Removes:
 
-- `~/.snag/` (snag binary, Cellar, registry, install ledger)
+- `~/.snag/` (snag binary, store, registry, install ledger)
 - PATH entries from `.zshrc`, `.bashrc`, `.bash_profile`, and fish config
 
 Aliased as `snag --uninstall` for symmetry with `--version`.
@@ -346,13 +364,13 @@ Print version info, platform string, and key paths.
 ```
 snag 1.1.0-ingrid +8685b0a [darwin-arm64]
 Home     : /Users/you/.snag
-Cellar   : /Users/you/.snag/Cellar
+Store    : /Users/you/.snag/store
 Binary   : /Users/you/.snag/bin/snag
 Platform : darwin-arm64
 Venv     : none
 ```
 
-The `+8685b0a` is the first 7 characters of the binary's SHA256 — it changes with every edit to `bin/snag`, so you can confirm a push landed by comparing hashes before and after. When a venv is active, `Cellar` shows the venv's Cellar path and `Venv` shows the venv name.
+The `+8685b0a` is the first 7 characters of the binary's SHA256 — it changes with every edit to `bin/snag`, so you can confirm a push landed by comparing hashes before and after. When a venv is active, `Store` shows the venv's store path and `Venv` shows the venv name.
 
 Aliases: `snag --version`, `snag -v`.
 
